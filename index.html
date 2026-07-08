@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Organoid Tracker</title>
+<meta name="theme-color" content="#0f6e56" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Organoide" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <button id="btn-back" class="icon-btn back-btn hidden" aria-label="Zurück">&larr;</button>
+    <h1 id="page-title">Organoidlinien</h1>
+    <button id="btn-settings" class="icon-btn" aria-label="Einstellungen">&#9881;</button>
+  </header>
+
+  <main id="view-root">
+
+    <!-- VIEW: Linien-Übersicht -->
+    <section id="view-lines" class="view">
+      <div id="lines-list" class="lines-list"></div>
+      <button id="btn-add-line" class="fab" aria-label="Neue Organoidlinie">+</button>
+    </section>
+
+    <!-- VIEW: Linie Detail / Timeline -->
+    <section id="view-line-detail" class="view hidden">
+      <div class="line-detail-header">
+        <div class="line-name-row">
+          <div id="line-detail-name" class="line-name"></div>
+          <button id="btn-delete-line" class="text-btn" aria-label="Linie löschen">Löschen</button>
+        </div>
+        <div class="range-tabs" id="range-tabs">
+          <button data-range="all" class="range-tab active">Alle</button>
+          <button data-range="30" class="range-tab">30 Tage</button>
+          <button data-range="7" class="range-tab">7 Tage</button>
+        </div>
+      </div>
+      <div id="timeline" class="timeline"></div>
+      <div class="detail-actions">
+        <button id="btn-camera" class="primary-btn">Foto aufnehmen</button>
+        <button id="btn-import" class="secondary-btn">Alte Bilder importieren</button>
+      </div>
+      <input type="file" id="file-import" accept="image/*" multiple class="hidden" />
+    </section>
+
+    <!-- VIEW: Kamera -->
+    <section id="view-camera" class="view hidden">
+      <div class="camera-wrap">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+      </div>
+      <div class="camera-controls">
+        <button id="btn-shoot" class="shutter-btn" aria-label="Foto aufnehmen"></button>
+      </div>
+    </section>
+
+    <!-- VIEW: Crop review (single) -->
+    <section id="view-crop" class="view hidden">
+      <div class="crop-wrap">
+        <canvas id="crop-canvas"></canvas>
+      </div>
+      <p class="hint">Ecken ziehen, um den Ausschnitt anzupassen.</p>
+      <div class="detail-actions">
+        <button id="btn-crop-confirm" class="primary-btn">Übernehmen</button>
+        <button id="btn-crop-reset" class="secondary-btn">Automatisch zurücksetzen</button>
+      </div>
+    </section>
+
+    <!-- VIEW: Metadaten-Formular (nach Aufnahme / vor Speichern) -->
+    <section id="view-meta" class="view hidden">
+      <div class="meta-preview" id="meta-preview-wrap">
+        <img id="meta-preview-img" alt="Vorschau" />
+      </div>
+      <p id="meta-bulk-info" class="hint hidden"></p>
+      <form id="meta-form">
+        <div id="meta-date-group">
+          <label class="field-label">Datum</label>
+          <input type="date" id="meta-date" />
+        </div>
+
+        <label class="field-label">Proben-ID</label>
+        <div id="chip-proben" class="chip-list"></div>
+
+        <label class="field-label">Vergrößerung</label>
+        <div id="chip-mag" class="chip-list"></div>
+
+        <label class="field-label">Passage-Nummer</label>
+        <div class="stepper">
+          <button type="button" id="passage-minus" class="stepper-btn">–</button>
+          <input type="number" id="meta-passage" inputmode="numeric" />
+          <button type="button" id="passage-plus" class="stepper-btn">+</button>
+        </div>
+
+        <label class="field-label">Notizen</label>
+        <textarea id="meta-notes" rows="3" placeholder="Optionale Notizen…"></textarea>
+
+        <button type="submit" class="primary-btn full">Speichern</button>
+      </form>
+    </section>
+
+    <!-- VIEW: Bulk import review -->
+    <section id="view-bulk" class="view hidden">
+      <p class="hint">Automatisch zugeschnitten. Falls nötig, Bild antippen zum Korrigieren.</p>
+      <div id="bulk-grid" class="bulk-grid"></div>
+      <div class="detail-actions">
+        <button id="btn-bulk-save" class="primary-btn">Alle speichern</button>
+        <button id="btn-bulk-cancel" class="secondary-btn">Abbrechen</button>
+      </div>
+    </section>
+
+    <!-- VIEW: Bild-Detail -->
+    <section id="view-image" class="view hidden">
+      <div class="image-detail-wrap">
+        <img id="image-detail-img" alt="Organoid Bild" />
+      </div>
+      <div id="image-detail-meta" class="image-detail-meta"></div>
+      <div class="detail-actions">
+        <button id="btn-image-edit" class="secondary-btn">Bearbeiten</button>
+        <button id="btn-image-delete" class="danger-btn">Löschen</button>
+      </div>
+    </section>
+
+    <!-- VIEW: Einstellungen -->
+    <section id="view-settings" class="view hidden">
+      <div class="settings-list">
+        <button id="btn-export" class="secondary-btn full">Alle Daten exportieren (Backup)</button>
+        <button id="btn-import-data" class="secondary-btn full">Backup importieren</button>
+        <input type="file" id="file-import-data" accept="application/json" class="hidden" />
+        <p class="hint">Nutze Export/Import, um Mac und iPhone gelegentlich abzugleichen.</p>
+        <div id="storage-info" class="hint"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="confirm-dialog" class="dialog-overlay hidden">
+    <div class="dialog-box">
+      <p id="confirm-text"></p>
+      <input type="text" id="dialog-input" class="hidden" />
+      <div class="dialog-actions">
+        <button id="confirm-cancel" class="secondary-btn">Abbrechen</button>
+        <button id="confirm-ok" class="danger-btn">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="db.js"></script>
+<script src="crop.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
